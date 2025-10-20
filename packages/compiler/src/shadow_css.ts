@@ -5,6 +5,7 @@
  * Use of this source code is governed by an MIT-style license that can be
  * found in the LICENSE file at https://angular.dev/license
  */
+import * as chars from './chars';
 
 /**
  * The following set contains all keywords that can be used in the animation css shorthand
@@ -537,18 +538,18 @@ export class ShadowCss {
     let prev = 0;
 
     for (let i = 0; i < length; i++) {
-      const char = text[i];
+      const charCode = text.charCodeAt(i);
 
-      if (char === '(') {
+      if (charCode === chars.$LPAREN) {
         parens++;
-      } else if (char === ')') {
+      } else if (charCode === chars.$RPAREN) {
         parens--;
         if (parens < 0) {
           // Found an extra closing paren. Assume we want the list terminated here
           yield text.slice(prev, i);
           return;
         }
-      } else if (char === ',' && parens === 0) {
+      } else if (charCode === chars.$COMMA && parens === 0) {
         // Found a top-level comma, yield the current chunk
         yield text.slice(prev, i);
         prev = i + 1;
