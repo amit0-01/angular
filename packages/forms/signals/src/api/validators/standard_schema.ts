@@ -6,13 +6,13 @@
  * found in the LICENSE file at https://angular.dev/license
  */
 
-import {computed, resource, ɵisPromise} from '@angular/core';
-import type {StandardSchemaV1} from '@standard-schema/spec';
-import {addDefaultField} from '../../field/validation';
-import {validateAsync} from '../async';
-import {property, validateTree} from '../logic';
-import {FieldPath, FieldTree} from '../types';
-import {standardSchemaError, StandardSchemaValidationError} from '../validation_errors';
+import { computed, resource, ɵisPromise } from '@angular/core';
+import type { StandardSchemaV1 } from '@standard-schema/spec';
+import { addDefaultField } from '../../field/validation';
+import { validateAsync } from '../async';
+import { property, validateTree } from '../logic';
+import { FieldPath, FieldTree } from '../types';
+import { standardSchemaError, StandardSchemaValidationError } from '../validation_errors';
 
 /**
  * Utility type that removes a string index key when its value is `unknown`,
@@ -23,8 +23,8 @@ import {standardSchemaError, StandardSchemaValidationError} from '../validation_
  */
 export type RemoveStringIndexUnknownKey<K, V> = string extends K
   ? unknown extends V
-    ? never
-    : K
+  ? never
+  : K
   : K;
 
 /**
@@ -36,10 +36,10 @@ export type RemoveStringIndexUnknownKey<K, V> = string extends K
  */
 export type IgnoreUnknownProperties<T> =
   T extends Record<PropertyKey, unknown>
-    ? {
-        [K in keyof T as RemoveStringIndexUnknownKey<K, T[K]>]: IgnoreUnknownProperties<T[K]>;
-      }
-    : T;
+  ? {
+    [K in keyof T as RemoveStringIndexUnknownKey<K, T[K]>]: IgnoreUnknownProperties<T[K]>;
+  }
+  : T;
 
 /**
  * Validates a field using a `StandardSchemaV1` compatible validator (e.g. a Zod validator).
@@ -64,10 +64,10 @@ export function validateStandardSchema<TSchema, TValue extends IgnoreUnknownProp
   // handles the sync result, and the async validator handles the Promise.
   // We memoize the result of the validation function here, so that it is only run once for both
   // validators, it can then be passed through both sync & async validation.
-  const VALIDATOR_MEMO = property(path, ({value}) => {
+  const VALIDATOR_MEMO = property(path, ({ value }) => {
     return computed(() => schema['~standard'].validate(value()));
   });
-  validateTree(path, ({state, fieldOf}) => {
+  validateTree(path, ({ state, fieldOf }) => {
     // Skip sync validation if the result is a Promise.
     const result = state.property(VALIDATOR_MEMO)!();
     if (ɵisPromise(result)) {
@@ -76,7 +76,7 @@ export function validateStandardSchema<TSchema, TValue extends IgnoreUnknownProp
     return result.issues?.map((issue) => standardIssueToFormTreeError(fieldOf(path), issue)) ?? [];
   });
   validateAsync(path, {
-    params: ({state}) => {
+    params: ({ state }) => {
       // Skip async validation if the result is *not* a Promise.
       const result = state.property(VALIDATOR_MEMO)!();
       return ɵisPromise(result) ? result : undefined;
@@ -84,13 +84,13 @@ export function validateStandardSchema<TSchema, TValue extends IgnoreUnknownProp
     factory: (params) => {
       return resource({
         params,
-        loader: async ({params}) => (await params)?.issues ?? [],
+        loader: async ({ params }) => (await params)?.issues ?? [],
       });
     },
-    onSuccess: (issues, {fieldOf}) => {
+    onSuccess: (issues, { fieldOf }) => {
       return issues.map((issue) => standardIssueToFormTreeError(fieldOf(path), issue));
     },
-    onError: () => {}
+    onError: () => { }
   });
 }
 
