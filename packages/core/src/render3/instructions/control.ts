@@ -6,6 +6,7 @@
  * found in the LICENSE file at https://angular.dev/license
  */
 import {RuntimeError, RuntimeErrorCode} from '../../errors';
+import {assertEqual} from '../../util/assert';
 import {bindingUpdated} from '../bindings';
 import {ɵCONTROL, ɵControl} from '../interfaces/control';
 import {ComponentDef} from '../interfaces/definition';
@@ -15,7 +16,15 @@ import {Renderer} from '../interfaces/renderer';
 import {SanitizerFn} from '../interfaces/sanitization';
 import {isComponentHost} from '../interfaces/type_checks';
 import {LView, RENDERER, TView} from '../interfaces/view';
-import {getCurrentTNode, getLView, getSelectedTNode, getTView, nextBindingIndex} from '../state';
+import {
+  getCurrentTNode,
+  getLView,
+  getSelectedTNode,
+  getTView,
+  getBindingIndex,
+  nextBindingIndex,
+  setBindingIndex,
+} from '../state';
 import {isNameOnlyAttributeMarker} from '../util/attrs_utils';
 import {getNativeByTNode} from '../util/view_utils';
 import {listenToOutput} from '../view/directive_outputs';
@@ -79,6 +88,7 @@ export function ɵɵcontrol<T>(value: T, sanitizer?: SanitizerFn | null): void {
     ngDevMode && storePropertyBindingMetadata(tView.data, tNode, 'field', bindingIndex);
   }
 
+  const initialBindingIndex = getBindingIndex();
   const control = getControlDirective(tNode, lView);
   if (control) {
     if (tNode.flags & TNodeFlags.isFormValueControl) {
@@ -91,6 +101,14 @@ export function ɵɵcontrol<T>(value: T, sanitizer?: SanitizerFn | null): void {
       updateNativeControl(tNode, lView, control);
     }
   }
+
+  ngDevMode &&
+    assertEqual(
+      getBindingIndex(),
+      initialBindingIndex,
+      'Binding field state properties to a control should not change the binding index',
+    );
+  setBindingIndex(initialBindingIndex + BindingOffset.count);
 }
 
 function getControlDirectiveFirstCreatePass<T>(
@@ -321,6 +339,40 @@ function listenToNativeControl(lView: LView<{} | null>, tNode: TNode, control: �
 }
 
 /**
+ * The binding offset for each variable slot used by {@link ɵɵcontrol}.
+ *
+ * This must be kept in sync with packages/compiler/src/template/pipeline/src/phases/var_counting.ts.
+ */
+const enum BindingOffset {
+  // Required for all controls.
+  value,
+
+  // Required for native controls.
+  // Optional for custom controls.
+  name,
+  disabled,
+  readonly,
+
+  // Optional for all controls.
+  required,
+  max,
+  min,
+  maxLength,
+  minLength,
+
+  // Unused for native controls.
+  // Optional for custom controls.
+  errors,
+  disabledReasons,
+  invalid,
+  pattern,
+  touched,
+
+  // The number of variables.
+  count,
+}
+
+/**
  * Updates the inputs of a custom form control component with the latest state from the `field`.
  *
  * @param lView The `LView` that contains the custom form control.
@@ -335,47 +387,42 @@ function updateCustomControl(
   modelName: string,
 ) {
   const tView = getTView();
+  const bindingIndex = getBindingIndex();
   const componentIndex = tNode.directiveStart + tNode.componentOffset;
   const component = lView[componentIndex];
   const componentDef = tView.data[componentIndex] as ComponentDef<{}>;
   const state = control.state();
-  // TODO: https://github.com/orgs/angular/projects/60/views/1?pane=issue&itemId=131711472
-  // * check if bindings changed before writing.
-  // * cache which inputs exist.
-  writeToDirectiveInput(componentDef, component, modelName, state.value());
-  maybeWriteToDirectiveInput(componentDef, component, 'errors', state.errors);
-  maybeWriteToDirectiveInput(componentDef, component, 'invalid', state.invalid);
-  maybeWriteToDirectiveInput(componentDef, component, 'disabled', state.disabled);
-  maybeWriteToDirectiveInput(componentDef, component, 'disabledReasons', state.disabledReasons);
-  maybeWriteToDirectiveInput(componentDef, component, 'name', state.name);
-  maybeWriteToDirectiveInput(componentDef, component, 'readonly', state.readonly);
-  maybeWriteToDirectiveInput(componentDef, component, 'touched', state.touched);
 
-  maybeWriteToDirectiveInput(componentDef, component, 'max', state.max);
-  maybeWriteToDirectiveInput(componentDef, component, 'maxLength', state.maxLength);
-  maybeWriteToDirectiveInput(componentDef, component, 'min', state.min);
-  maybeWriteToDirectiveInput(componentDef, component, 'minLength', state.minLength);
-  maybeWriteToDirectiveInput(componentDef, component, 'pattern', state.pattern);
-  maybeWriteToDirectiveInput(componentDef, component, 'required', state.required);
-}
-
-/**
- * Writes the specified value to a directive input if the input exists.
- *
- * @param componentDef The definition of the component that owns the input.
- * @param component The component instance.
- * @param inputName The name of the input to write to.
- * @param source A function that returns the value to write.
- */
-function maybeWriteToDirectiveInput(
-  componentDef: ComponentDef<unknown>,
-  component: unknown,
-  inputName: string,
-  source?: () => unknown,
-) {
-  if (source && inputName in componentDef.inputs) {
-    writeToDirectiveInput(componentDef, component, inputName, source());
+  // Binds `source`, if defined, to an input, if it exists.
+  function maybeUpdateInput(inputName: string, bindingOffset: number, source?: () => unknown) {
+    if (source && inputName in componentDef.inputs) {
+      const value = source();
+      if (bindingUpdated(lView, bindingIndex + bindingOffset, value)) {
+        writeToDirectiveInput(componentDef, component, inputName, value);
+      }
+    }
   }
+
+  // We know for certain that the value input exists already.
+  const value = state.value();
+  if (bindingUpdated(lView, bindingIndex, value)) {
+    writeToDirectiveInput(componentDef, component, modelName, value);
+  }
+
+  // The remaining inputs are all optional.
+  maybeUpdateInput('name', BindingOffset.name, state.name);
+  maybeUpdateInput('disabled', BindingOffset.disabled, state.disabled);
+  maybeUpdateInput('readonly', BindingOffset.readonly, state.readonly);
+  maybeUpdateInput('required', BindingOffset.required, state.required);
+  maybeUpdateInput('max', BindingOffset.max, state.max);
+  maybeUpdateInput('min', BindingOffset.min, state.min);
+  maybeUpdateInput('maxLength', BindingOffset.maxLength, state.maxLength);
+  maybeUpdateInput('minLength', BindingOffset.minLength, state.minLength);
+  maybeUpdateInput('errors', BindingOffset.errors, state.errors);
+  maybeUpdateInput('disabledReasons', BindingOffset.disabledReasons, state.disabledReasons);
+  maybeUpdateInput('invalid', BindingOffset.invalid, state.invalid);
+  maybeUpdateInput('pattern', BindingOffset.pattern, state.pattern);
+  maybeUpdateInput('touched', BindingOffset.touched, state.touched);
 }
 
 /**
@@ -386,37 +433,55 @@ function maybeWriteToDirectiveInput(
  * @param control The `ɵControl` directive instance.
  */
 function updateNativeControl(tNode: TNode, lView: LView, control: ɵControl<unknown>): void {
-  const input = getNativeByTNode(tNode, lView) as NativeControlElement;
+  const element = getNativeByTNode(tNode, lView) as NativeControlElement;
   const renderer = lView[RENDERER];
   const state = control.state();
+  const bindingIndex = getBindingIndex();
 
-  // TODO: https://github.com/orgs/angular/projects/60/views/1?pane=issue&itemId=131711472
-  // * check if bindings changed before writing.
-  setNativeControlValue(input, state.value());
-  renderer.setAttribute(input, 'name', state.name());
-  setBooleanAttribute(renderer, input, 'disabled', state.disabled());
-  setBooleanAttribute(renderer, input, 'readonly', state.readonly());
+  function updateBooleanAttribute(name: string, bindingOffset: number, value: boolean) {
+    if (bindingUpdated(lView, bindingIndex + bindingOffset, value)) {
+      setBooleanAttribute(renderer, element, name, value);
+    }
+  }
+
+  function updateOptionalAttribute(
+    name: string,
+    bindingOffset: number,
+    source?: () => {toString(): string} | undefined,
+  ) {
+    if (source) {
+      const value = source();
+      if (bindingUpdated(lView, bindingIndex + bindingOffset, value)) {
+        setOptionalAttribute(renderer, element, name, value);
+      }
+    }
+  }
+
+  const value = state.value();
+  if (bindingUpdated(lView, bindingIndex, value)) {
+    setNativeControlValue(element, value);
+  }
+
+  const name = state.name();
+  if (bindingUpdated(lView, bindingIndex + BindingOffset.name, name)) {
+    renderer.setAttribute(element, 'name', name);
+  }
+
+  updateBooleanAttribute('disabled', BindingOffset.disabled, state.disabled());
+  updateBooleanAttribute('readonly', BindingOffset.readonly, state.readonly());
 
   if (state.required) {
-    setBooleanAttribute(renderer, input, 'required', state.required());
+    updateBooleanAttribute('required', BindingOffset.required, state.required());
   }
 
   if (tNode.flags & TNodeFlags.isNativeNumericControl) {
-    if (state.max) {
-      setOptionalAttribute(renderer, input, 'max', state.max());
-    }
-    if (state.min) {
-      setOptionalAttribute(renderer, input, 'min', state.min());
-    }
+    updateOptionalAttribute('max', BindingOffset.max, state.max);
+    updateOptionalAttribute('min', BindingOffset.max, state.min);
   }
 
   if (tNode.flags & TNodeFlags.isNativeTextControl) {
-    if (state.maxLength) {
-      setOptionalAttribute(renderer, input, 'maxLength', state.maxLength());
-    }
-    if (state.minLength) {
-      setOptionalAttribute(renderer, input, 'minLength', state.minLength());
-    }
+    updateOptionalAttribute('maxLength', BindingOffset.maxLength, state.maxLength);
+    updateOptionalAttribute('minLength', BindingOffset.minLength, state.minLength);
   }
 }
 
