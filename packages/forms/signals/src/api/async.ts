@@ -6,14 +6,14 @@
  * found in the LICENSE file at https://angular.dev/license
  */
 
-import { httpResource, HttpResourceOptions, HttpResourceRequest } from '@angular/common/http';
-import { computed, ResourceRef, Signal } from '@angular/core';
-import { FieldNode } from '../field/node';
-import { addDefaultField } from '../field/validation';
-import { FieldPathNode } from '../schema/path_node';
-import { assertPathIsCurrent } from '../schema/schema';
-import { property } from './logic';
-import { FieldContext, FieldPath, PathKind, TreeValidationResult } from './types';
+import {httpResource, HttpResourceOptions, HttpResourceRequest} from '@angular/common/http';
+import {computed, ResourceRef, Signal} from '@angular/core';
+import {FieldNode} from '../field/node';
+import {addDefaultField} from '../field/validation';
+import {FieldPathNode} from '../schema/path_node';
+import {assertPathIsCurrent} from '../schema/schema';
+import {property} from './logic';
+import {FieldContext, FieldPath, PathKind, TreeValidationResult} from './types';
 
 /**
  * A function that takes the result of an async operation and the current field context, and maps it
@@ -111,8 +111,8 @@ export interface HttpValidatorOptions<TValue, TResult, TPathKind extends PathKin
    * @returns The URL or request for creating the httpResource.
    */
   readonly request:
-  | ((ctx: FieldContext<TValue, TPathKind>) => string | undefined)
-  | ((ctx: FieldContext<TValue, TPathKind>) => HttpResourceRequest | undefined);
+    | ((ctx: FieldContext<TValue, TPathKind>) => string | undefined)
+    | ((ctx: FieldContext<TValue, TPathKind>) => HttpResourceRequest | undefined);
 
   /**
    * A function that takes the httpResource result, and the current field context and maps it to a

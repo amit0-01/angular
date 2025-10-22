@@ -6,8 +6,8 @@
  * found in the LICENSE file at https://angular.dev/license
  */
 
-import { ApplicationRef, Injector, Resource, resource, signal } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import {ApplicationRef, Injector, Resource, resource, signal} from '@angular/core';
+import {TestBed} from '@angular/core/testing';
 import {
   customError,
   FieldTree,
@@ -30,7 +30,7 @@ function validateValueForChild(
   value: string,
   field: FieldTree<unknown> | undefined,
 ): ValidationError[] {
-  return value === 'INVALID' ? [customError({ field })] : [];
+  return value === 'INVALID' ? [customError({field})] : [];
 }
 
 describe('validation status', () => {
@@ -47,9 +47,9 @@ describe('validation status', () => {
       const f = form(
         signal('VALID'),
         (p) => {
-          validate(p, ({ value }) => validateValue(value()));
+          validate(p, ({value}) => validateValue(value()));
         },
-        { injector },
+        {injector},
       );
 
       expect(f().valid()).toBe(true);
@@ -62,11 +62,11 @@ describe('validation status', () => {
 
     it('validity should flow from child to parent', () => {
       const f = form(
-        signal({ child: 'VALID' }),
+        signal({child: 'VALID'}),
         (p) => {
-          validate(p.child, ({ value }) => validateValue(value()));
+          validate(p.child, ({value}) => validateValue(value()));
         },
-        { injector },
+        {injector},
       );
 
       expect(f().valid()).toBe(true);
@@ -79,11 +79,11 @@ describe('validation status', () => {
 
     it('validity should not flow from parent to child', () => {
       const f = form(
-        signal({ child: 'VALID' }),
+        signal({child: 'VALID'}),
         (p) => {
-          validate(p, ({ value }) => validateValue(value().child));
+          validate(p, ({value}) => validateValue(value().child));
         },
-        { injector },
+        {injector},
       );
 
       expect(f.child().valid()).toBe(true);
@@ -100,9 +100,9 @@ describe('validation status', () => {
       const f = form(
         signal('VALID'),
         (p) => {
-          validateTree(p, ({ value }) => validateValueForChild(value(), undefined));
+          validateTree(p, ({value}) => validateValueForChild(value(), undefined));
         },
-        { injector },
+        {injector},
       );
 
       expect(f().valid()).toBe(true);
@@ -115,13 +115,13 @@ describe('validation status', () => {
 
     it('should affect validity of targeted field', () => {
       const f = form(
-        signal({ child: 'VALID' }),
+        signal({child: 'VALID'}),
         (p) => {
-          validateTree(p, ({ value, fieldOf }) =>
+          validateTree(p, ({value, fieldOf}) =>
             validateValueForChild(value().child, fieldOf(p.child)),
           );
         },
-        { injector },
+        {injector},
       );
 
       expect(f.child().valid()).toBe(true);
@@ -134,13 +134,13 @@ describe('validation status', () => {
 
     it('validity should flow from child to parent', () => {
       const f = form(
-        signal({ child: 'VALID' }),
+        signal({child: 'VALID'}),
         (p) => {
-          validateTree(p, ({ value, fieldOf }) =>
+          validateTree(p, ({value, fieldOf}) =>
             validateValueForChild(value().child, fieldOf(p.child)),
           );
         },
-        { injector },
+        {injector},
       );
 
       expect(f().valid()).toBe(true);
@@ -153,13 +153,13 @@ describe('validation status', () => {
 
     it('should not affect sibling validity', () => {
       const f = form(
-        signal({ child: 'VALID', sibling: '' }),
+        signal({child: 'VALID', sibling: ''}),
         (p) => {
-          validateTree(p, ({ value, fieldOf }) =>
+          validateTree(p, ({value, fieldOf}) =>
             validateValueForChild(value().child, fieldOf(p.child)),
           );
         },
-        { injector },
+        {injector},
       );
 
       expect(f.sibling().valid()).toBe(true);
@@ -179,20 +179,20 @@ describe('validation status', () => {
         signal('VALID'),
         (p) => {
           validateAsync(p, {
-            params: ({ value }) => value(),
+            params: ({value}) => value(),
             factory: (params) =>
-            (res = resource({
-              params,
-              loader: ({ params }) =>
-                new Promise<ValidationError[]>((r) =>
-                  setTimeout(() => r(validateValueForChild(params, undefined))),
-                ),
-            })),
+              (res = resource({
+                params,
+                loader: ({params}) =>
+                  new Promise<ValidationError[]>((r) =>
+                    setTimeout(() => r(validateValueForChild(params, undefined))),
+                  ),
+              })),
             onSuccess: (results) => results,
             onError: () => null,
           });
         },
-        { injector },
+        {injector},
       );
 
       expect(f().pending()).toBe(true);
@@ -222,19 +222,19 @@ describe('validation status', () => {
       let res: Resource<unknown>;
 
       const f = form(
-        signal({ child: 'VALID' }),
+        signal({child: 'VALID'}),
         (p) => {
           validateAsync(p, {
-            params: ({ value }) => value().child,
+            params: ({value}) => value().child,
             factory: (params) =>
-            (res = resource({
-              params,
-              loader: ({ params }) =>
-                new Promise<ValidationError[]>((r) =>
-                  setTimeout(() => r(validateValueForChild(params, undefined))),
-                ),
-            })),
-            onSuccess: (results, { fieldOf }) =>
+              (res = resource({
+                params,
+                loader: ({params}) =>
+                  new Promise<ValidationError[]>((r) =>
+                    setTimeout(() => r(validateValueForChild(params, undefined))),
+                  ),
+              })),
+            onSuccess: (results, {fieldOf}) =>
               results.map((e) => ({
                 ...e,
                 field: fieldOf(p.child),
@@ -242,7 +242,7 @@ describe('validation status', () => {
             onError: () => null,
           });
         },
-        { injector },
+        {injector},
       );
 
       expect(f.child().pending()).toBe(true);
@@ -272,19 +272,19 @@ describe('validation status', () => {
       let res: Resource<unknown>;
 
       const f = form(
-        signal({ child: 'VALID' }),
+        signal({child: 'VALID'}),
         (p) => {
           validateAsync(p, {
-            params: ({ value }) => value().child,
+            params: ({value}) => value().child,
             factory: (params) =>
-            (res = resource({
-              params,
-              loader: ({ params }) =>
-                new Promise<ValidationError[]>((r) =>
-                  setTimeout(() => r(validateValueForChild(params, undefined))),
-                ),
-            })),
-            onSuccess: (results, { fieldOf }) =>
+              (res = resource({
+                params,
+                loader: ({params}) =>
+                  new Promise<ValidationError[]>((r) =>
+                    setTimeout(() => r(validateValueForChild(params, undefined))),
+                  ),
+              })),
+            onSuccess: (results, {fieldOf}) =>
               results.map((e) => ({
                 ...e,
                 field: fieldOf(p.child),
@@ -292,7 +292,7 @@ describe('validation status', () => {
             onError: () => null,
           });
         },
-        { injector },
+        {injector},
       );
 
       expect(f().pending()).toBe(true);
@@ -325,19 +325,19 @@ describe('validation status', () => {
       let res: Resource<unknown>;
 
       const f = form(
-        signal({ child: 'VALID', sibling: '' }),
+        signal({child: 'VALID', sibling: ''}),
         (p) => {
           validateAsync(p, {
-            params: ({ value }) => value().child,
+            params: ({value}) => value().child,
             factory: (params) =>
-            (res = resource({
-              params,
-              loader: ({ params }) =>
-                new Promise<ValidationError[]>((r) =>
-                  setTimeout(() => r(validateValueForChild(params, undefined))),
-                ),
-            })),
-            onSuccess: (results, { fieldOf }) =>
+              (res = resource({
+                params,
+                loader: ({params}) =>
+                  new Promise<ValidationError[]>((r) =>
+                    setTimeout(() => r(validateValueForChild(params, undefined))),
+                  ),
+              })),
+            onSuccess: (results, {fieldOf}) =>
               results.map((e) => ({
                 ...e,
                 field: fieldOf(p.child),
@@ -345,7 +345,7 @@ describe('validation status', () => {
             onError: () => null,
           });
         },
-        { injector },
+        {injector},
       );
 
       expect(f.sibling().pending()).toBe(true);
@@ -375,23 +375,23 @@ describe('validation status', () => {
       let res: Resource<unknown>;
 
       const f = form(
-        signal({ child: 'VALID' }),
+        signal({child: 'VALID'}),
         (p) => {
           validateAsync(p.child, {
-            params: ({ value }) => value(),
+            params: ({value}) => value(),
             factory: (params) =>
-            (res = resource({
-              params,
-              loader: ({ params }) =>
-                new Promise<ValidationError[]>((r) =>
-                  setTimeout(() => r(validateValueForChild(params, undefined))),
-                ),
-            })),
+              (res = resource({
+                params,
+                loader: ({params}) =>
+                  new Promise<ValidationError[]>((r) =>
+                    setTimeout(() => r(validateValueForChild(params, undefined))),
+                  ),
+              })),
             onSuccess: (results) => results,
             onError: () => null,
           });
         },
-        { injector },
+        {injector},
       );
 
       expect(f().pending()).toBe(true);
@@ -426,7 +426,7 @@ describe('validation status', () => {
           validate(p, () => []);
           validate(p, () => [customError()]);
         },
-        { injector },
+        {injector},
       );
 
       expect(f().pending()).toBe(false);
@@ -444,15 +444,15 @@ describe('validation status', () => {
           validateAsync(p, {
             params: () => [],
             factory: (params) =>
-            (res = resource({
-              params,
-              loader: () => new Promise<ValidationError[]>((r) => setTimeout(() => r([]))),
-            })),
+              (res = resource({
+                params,
+                loader: () => new Promise<ValidationError[]>((r) => setTimeout(() => r([]))),
+              })),
             onSuccess: (results) => results,
             onError: () => null,
           });
         },
-        { injector },
+        {injector},
       );
 
       expect(f().pending()).toBe(true);
@@ -465,32 +465,32 @@ describe('validation status', () => {
       let res2!: Resource<unknown>;
 
       const promise = Promise.resolve<ValidationError[]>([customError()]);
-      const promise2 = new Promise<ValidationError[]>(() => { });
+      const promise2 = new Promise<ValidationError[]>(() => {});
       const f = form(
         signal('MIXED'),
         (p) => {
           validateAsync(p, {
             params: () => [],
             factory: (params) =>
-            (res = resource({
-              params,
-              loader: () => promise,
-            })),
+              (res = resource({
+                params,
+                loader: () => promise,
+              })),
             onSuccess: (results) => results,
             onError: () => null,
           });
           validateAsync(p, {
             params: () => [],
             factory: (params) =>
-            (res2 = resource({
-              params,
-              loader: () => promise2,
-            })),
+              (res2 = resource({
+                params,
+                loader: () => promise2,
+              })),
             onSuccess: (results) => results,
             onError: () => null,
           });
         },
-        { injector },
+        {injector},
       );
 
       await promise;
@@ -509,7 +509,7 @@ describe('validation status', () => {
 
       const invalidPromise = Promise.resolve<ValidationError[]>([customError()]);
       const validPromise = Promise.resolve<ValidationError[]>([]);
-      const pendingPromise = new Promise<ValidationError[]>(() => { });
+      const pendingPromise = new Promise<ValidationError[]>(() => {});
 
       const f = form(
         signal('MIXED'),
@@ -518,35 +518,35 @@ describe('validation status', () => {
           validateAsync(p, {
             params: () => [],
             factory: (params) =>
-            (res = resource({
-              params,
-              loader: () => invalidPromise,
-            })),
+              (res = resource({
+                params,
+                loader: () => invalidPromise,
+              })),
             onSuccess: (results) => results,
             onError: () => null,
           });
           validateAsync(p, {
             params: () => [],
             factory: (params) =>
-            (res2 = resource({
-              params,
-              loader: () => validPromise,
-            })),
+              (res2 = resource({
+                params,
+                loader: () => validPromise,
+              })),
             onSuccess: (results) => results,
             onError: () => null,
           });
           validateAsync(p, {
             params: () => [],
             factory: (params) =>
-            (res2 = resource({
-              params,
-              loader: () => pendingPromise,
-            })),
+              (res2 = resource({
+                params,
+                loader: () => pendingPromise,
+              })),
             onSuccess: (results) => results,
             onError: () => null,
           });
         },
-        { injector },
+        {injector},
       );
 
       await invalidPromise;
@@ -565,7 +565,7 @@ describe('validation status', () => {
     it('instanceof should check if structure matches a standard error type', () => {
       const e1 = requiredError();
       expect(e1 instanceof NgValidationError).toBe(true);
-      const e2 = customError({ kind: 'min', min: 'two' });
+      const e2 = customError({kind: 'min', min: 'two'});
       expect(e2 instanceof NgValidationError).toBe(false);
       const e3 = patternError(/.*@.*\.com/);
       expect(e3 instanceof NgValidationError).toBe(true);

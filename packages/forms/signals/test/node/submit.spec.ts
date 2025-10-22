@@ -6,8 +6,8 @@
  * found in the LICENSE file at https://angular.dev/license
  */
 
-import { Injector, resource, signal } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import {Injector, resource, signal} from '@angular/core';
+import {TestBed} from '@angular/core/testing';
 import {
   customError,
   form,
@@ -20,20 +20,20 @@ import {
 
 describe('submit', () => {
   it('fails fast on invalid form', async () => {
-    const data = signal({ first: '', last: '' });
+    const data = signal({first: '', last: ''});
     const f = form(
       data,
       (name) => {
         required(name.first);
       },
-      { injector: TestBed.inject(Injector) },
+      {injector: TestBed.inject(Injector)},
     );
 
     await submit(f, async (form) => {
       fail('Submit action should run not on invalid form');
     });
 
-    expect(f.first().errors()).toEqual([requiredError({ field: f.first })]);
+    expect(f.first().errors()).toEqual([requiredError({field: f.first})]);
   });
 
   it('should not block on pending async validators', async () => {
@@ -43,17 +43,17 @@ describe('submit', () => {
       data,
       (p) => {
         validateAsync(p, {
-          params: ({ value }) => value(),
+          params: ({value}) => value(),
           factory: (params) =>
             resource({
               params,
               loader: () => resolvers.promise,
             }),
-          onSuccess: () => { },
-          onError: () => { }
+          onSuccess: () => {},
+          onError: () => {},
         });
       },
-      { injector: TestBed.inject(Injector) },
+      {injector: TestBed.inject(Injector)},
     );
 
     expect(f().pending()).toBe(true);
@@ -66,14 +66,14 @@ describe('submit', () => {
   });
 
   it('maps error to a field', async () => {
-    const data = signal({ first: '', last: '' });
+    const data = signal({first: '', last: ''});
     const f = form(
       data,
       (name) => {
         // first name required if last name specified
-        required(name.first, { when: ({ valueOf }) => valueOf(name.last) !== '' });
+        required(name.first, {when: ({valueOf}) => valueOf(name.last) !== ''});
       },
-      { injector: TestBed.inject(Injector) },
+      {injector: TestBed.inject(Injector)},
     );
 
     await submit(f, (form) => {
@@ -85,12 +85,12 @@ describe('submit', () => {
       );
     });
 
-    expect(f.last().errors()).toEqual([customError({ kind: 'lastName', field: f.last })]);
+    expect(f.last().errors()).toEqual([customError({kind: 'lastName', field: f.last})]);
   });
 
   it('maps errors to multiple fields', async () => {
-    const data = signal({ first: '', last: '' });
-    const f = form(data, { injector: TestBed.inject(Injector) });
+    const data = signal({first: '', last: ''});
+    const f = form(data, {injector: TestBed.inject(Injector)});
 
     await submit(f, (form) => {
       return Promise.resolve([
@@ -109,23 +109,23 @@ describe('submit', () => {
       ]);
     });
 
-    expect(f.first().errors()).toEqual([customError({ kind: 'firstName', field: f.first })]);
+    expect(f.first().errors()).toEqual([customError({kind: 'firstName', field: f.first})]);
     expect(f.last().errors()).toEqual([
-      customError({ kind: 'lastName', field: f.last }),
-      customError({ kind: 'lastName2', field: f.last }),
+      customError({kind: 'lastName', field: f.last}),
+      customError({kind: 'lastName2', field: f.last}),
     ]);
   });
 
   it('can read value from field state', async () => {
-    const initialValue = { first: 'meow', last: 'wuf' };
+    const initialValue = {first: 'meow', last: 'wuf'};
     const data = signal(initialValue);
     const f = form(
       data,
       (name) => {
         // first name required if last name specified
-        required(name.first, { when: ({ valueOf }) => valueOf(name.last) !== '' });
+        required(name.first, {when: ({valueOf}) => valueOf(name.last) !== ''});
       },
-      { injector: TestBed.inject(Injector) },
+      {injector: TestBed.inject(Injector)},
     );
 
     const submitSpy = jasmine.createSpy('submit');
@@ -139,37 +139,37 @@ describe('submit', () => {
   });
 
   it('maps untargeted errors to form root', async () => {
-    const data = signal({ first: '', last: '' });
+    const data = signal({first: '', last: ''});
     const f = form(
       data,
       (name) => {
         // first name required if last name specified
-        required(name.first, { when: ({ valueOf }) => valueOf(name.last) !== '' });
+        required(name.first, {when: ({valueOf}) => valueOf(name.last) !== ''});
       },
-      { injector: TestBed.inject(Injector) },
+      {injector: TestBed.inject(Injector)},
     );
 
     await submit(f, () => {
       return Promise.resolve(customError());
     });
 
-    expect(f().errors()).toEqual([customError({ field: f })]);
+    expect(f().errors()).toEqual([customError({field: f})]);
   });
 
   it('marks the form as submitting', async () => {
-    const initialValue = { first: 'meow', last: 'wuf' };
+    const initialValue = {first: 'meow', last: 'wuf'};
     const data = signal(initialValue);
     const f = form(
       data,
       (name) => {
         // first name required if last name specified
-        required(name.first, { when: ({ valueOf }) => valueOf(name.last) !== '' });
+        required(name.first, {when: ({valueOf}) => valueOf(name.last) !== ''});
       },
-      { injector: TestBed.inject(Injector) },
+      {injector: TestBed.inject(Injector)},
     );
     expect(f().submitting()).toBe(false);
 
-    const { promise, resolve } = promiseWithResolvers<ValidationError[]>();
+    const {promise, resolve} = promiseWithResolvers<ValidationError[]>();
     const result = submit(f, () => promise);
     expect(f().submitting()).toBe(true);
 
@@ -178,12 +178,12 @@ describe('submit', () => {
   });
 
   it('marks descendants as submitting', async () => {
-    const initialValue = { a: { b: 12 } };
+    const initialValue = {a: {b: 12}};
     const data = signal(initialValue);
-    const f = form(data, { injector: TestBed.inject(Injector) });
+    const f = form(data, {injector: TestBed.inject(Injector)});
     expect(f.a.b().submitting()).toBe(false);
 
-    const { promise, resolve } = promiseWithResolvers<ValidationError[]>();
+    const {promise, resolve} = promiseWithResolvers<ValidationError[]>();
     const result = submit(f, () => promise);
     expect(f.a.b().submitting()).toBe(true);
 
@@ -192,9 +192,9 @@ describe('submit', () => {
   });
 
   it('marks the form as touched', async () => {
-    const initialValue = { first: 'meow', last: 'wuf' };
+    const initialValue = {first: 'meow', last: 'wuf'};
     const data = signal(initialValue);
-    const f = form(data, { injector: TestBed.inject(Injector) });
+    const f = form(data, {injector: TestBed.inject(Injector)});
 
     expect(f().touched()).toBe(false);
 
@@ -204,9 +204,9 @@ describe('submit', () => {
   });
 
   it('marks descendants as touched', async () => {
-    const initialValue = { a: { b: 12 } };
+    const initialValue = {a: {b: 12}};
     const data = signal(initialValue);
-    const f = form(data, { injector: TestBed.inject(Injector) });
+    const f = form(data, {injector: TestBed.inject(Injector)});
 
     expect(f.a.b().touched()).toBe(false);
 
@@ -216,34 +216,34 @@ describe('submit', () => {
   });
 
   it('works on child fields', async () => {
-    const initialValue = { first: 'meow', last: 'wuf' };
+    const initialValue = {first: 'meow', last: 'wuf'};
     const data = signal(initialValue);
     const f = form(
       data,
       (name) => {
         // first name required if last name specified
         required(name.first, {
-          when: ({ valueOf }) => valueOf(name.last) !== '',
+          when: ({valueOf}) => valueOf(name.last) !== '',
         });
       },
-      { injector: TestBed.inject(Injector) },
+      {injector: TestBed.inject(Injector)},
     );
 
     const submitSpy = jasmine.createSpy('submit');
 
     await submit(f.first, (form) => {
       submitSpy(form().value());
-      return Promise.resolve(customError({ kind: 'lastName' }));
+      return Promise.resolve(customError({kind: 'lastName'}));
     });
 
     expect(submitSpy).toHaveBeenCalledWith('meow');
   });
 
   it('recovers from errors thrown by submit action', async () => {
-    const f = form(signal(0), { injector: TestBed.inject(Injector) });
+    const f = form(signal(0), {injector: TestBed.inject(Injector)});
     expect(f().submitting()).toBe(false);
 
-    const { promise, reject } = promiseWithResolvers<ValidationError[]>();
+    const {promise, reject} = promiseWithResolvers<ValidationError[]>();
     const submitPromise = submit(f, () => promise);
     expect(f().submitting()).toBe(true);
 
@@ -254,23 +254,23 @@ describe('submit', () => {
   });
 
   it('errors are cleared on edit', async () => {
-    const data = signal({ first: '', last: '' });
-    const f = form(data, { injector: TestBed.inject(Injector) });
+    const data = signal({first: '', last: ''});
+    const f = form(data, {injector: TestBed.inject(Injector)});
 
     await submit(f, async (form) => {
       return [
-        customError({ kind: 'submit', field: f.first }),
-        customError({ kind: 'submit', field: f.last }),
+        customError({kind: 'submit', field: f.first}),
+        customError({kind: 'submit', field: f.last}),
       ];
     });
 
-    expect(f.first().errors()).toEqual([customError({ kind: 'submit', field: f.first })]);
-    expect(f.last().errors()).toEqual([customError({ kind: 'submit', field: f.last })]);
+    expect(f.first().errors()).toEqual([customError({kind: 'submit', field: f.first})]);
+    expect(f.last().errors()).toEqual([customError({kind: 'submit', field: f.last})]);
 
     f.first().value.set('Hello');
 
     expect(f.first().errors()).toEqual([]);
-    expect(f.last().errors()).toEqual([customError({ kind: 'submit', field: f.last })]);
+    expect(f.last().errors()).toEqual([customError({kind: 'submit', field: f.last})]);
   });
 });
 
@@ -292,5 +292,5 @@ function promiseWithResolvers<T>(): {
     reject = rej;
   });
 
-  return { promise, resolve, reject };
+  return {promise, resolve, reject};
 }
